@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Letters R-Z Wheel — Write & Spin</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  
+  body {
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Arial Rounded MT Bold', sans-serif;
+    min-height: 100vh;
+    background: 
+      radial-gradient(circle at 20% 30%, #FFB3D9 0%, transparent 40%),
+      radial-gradient(circle at 80% 20%, #B3E5FC 0%, transparent 40%),
+      radial-gradient(circle at 70% 80%, #FFF9C4 0%, transparent 40%),
+      radial-gradient(circle at 30% 70%, #C8E6C9 0%, transparent 40%),
+      linear-gradient(135deg, #FFE5EC 0%, #E0F7FA 50%, #FFF3E0 100%);
+    background-attachment: fixed;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 15px;
+    overflow-x: hidden;
+  }
+  
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: 
+      radial-gradient(circle, rgba(255,255,255,0.4) 2px, transparent 2px);
+    background-size: 30px 30px;
+    pointer-events: none;
+    z-index: 0;
+  }
+  
+  .game-container {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    max-width: 620px;
+    width: 100%;
+  }
+  
+  h1 {
+    font-size: 2.3rem;
+    color: #FF4D8B;
+    text-shadow: 
+      3px 3px 0 #FFD966,
+      -2px -2px 0 #4D9DE0,
+      4px 4px 8px rgba(0,0,0,0.2);
+    text-align: center;
+    letter-spacing: 2px;
+    animation: titleBounce 2s ease-in-out infinite;
+  }
+  
+  @keyframes titleBounce {
+    0%, 100% { transform: translateY(0) rotate(-1deg); }
+    50% { transform: translateY(-5px) rotate(1deg); }
+  }
+  
+  .wheel-wrapper {
+    position: relative;
+    width: 480px;
+    height: 480px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .pointer {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    font-size: 3.2rem;
+    color: #FF3366;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+    animation: pointerWiggle 1s ease-in-out infinite;
+    line-height: 1;
+  }
+  
+  @keyframes pointerWiggle {
+    0%, 100% { transform: translateX(-50%) rotate(-5deg); }
+    50% { transform: translateX(-50%) rotate(5deg); }
+  }
+  
+  .wheel-outer {
+    position: relative;
+    width: 460px;
+    height: 460px;
+    border-radius: 50%;
+    padding: 12px;
+    background: linear-gradient(135deg, #FFD966 0%, #FFB347 50%, #FFD966 100%);
+    box-shadow: 
+      0 10px 30px rgba(0,0,0,0.3),
+      inset 0 0 20px rgba(255,255,255,0.5),
+      0 0 0 6px #FF924C;
+  }
+  
+  #wheelCanvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    display: block;
+    transition: transform 0.1s;
+  }
+  
+  .wheel-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #FFF 0%, #FFD966 50%, #FF924C 100%);
+    box-shadow: 
+      0 4px 10px rgba(0,0,0,0.3),
+      inset 0 -4px 8px rgba(0,0,0,0.2);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 1.6rem;
+    font-weight: bold;
+    color: #FF4D8B;
+    z-index: 5;
+    border: 4px solid #FFB347;
+  }
+  
+  #spinBtn {
+    font-family: inherit;
+    font-size: 1.9rem;
+    font-weight: bold;
+    padding: 16px 60px;
+    background: linear-gradient(135deg, #FF924C 0%, #FF6D00 100%);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    letter-spacing: 3px;
+    box-shadow: 
+      0 8px 0 #CC5500,
+      0 12px 20px rgba(0,0,0,0.3);
+    transition: all 0.1s;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+  }
+  
+  #spinBtn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 
+      0 10px 0 #CC5500,
+      0 14px 24px rgba(0,0,0,0.3);
+  }
+  
+  #spinBtn:active:not(:disabled) {
+    transform: translateY(6px);
+    box-shadow: 
+      0 2px 0 #CC5500,
+      0 4px 8px rgba(0,0,0,0.3);
+  }
+  
+  #spinBtn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  
+  .card-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 15px;
+    animation: fadeIn 0.3s;
+  }
+  
+  .card-overlay.active {
+    display: flex;
+  }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  .card {
+    background: linear-gradient(135deg, #FFF 0%, #FFF9E6 100%);
+    border-radius: 25px;
+    padding: 20px;
+    max-width: 440px;
+    width: 100%;
+    box-shadow: 
+      0 20px 60px rgba(0,0,0,0.4),
+      0 0 0 5px #FFD966,
+      0 0 0 10px #FF924C;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    animation: cardPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  
+  @keyframes cardPop {
+    from { transform: scale(0.5) rotate(-10deg); opacity: 0; }
+    to { transform: scale(1) rotate(0); opacity: 1; }
+  }
+  
+  .card-image {
+    width: 240px;
+    height: 240px;
+    object-fit: contain;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #E0F7FA, #FFF9C4);
+    padding: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+  }
+  
+  .letter-hint {
+    font-size: 1.9rem;
+    color: #FF4D8B;
+    font-weight: bold;
+    background: #FFE5EC;
+    padding: 5px 20px;
+    border-radius: 20px;
+  }
+  
+  #wordInput {
+    font-family: inherit;
+    font-size: 1.4rem;
+    padding: 12px 18px;
+    border: 3px solid #FFD966;
+    border-radius: 25px;
+    width: 100%;
+    max-width: 300px;
+    text-align: center;
+    outline: none;
+    transition: all 0.2s;
+    background: white;
+  }
+  
+  #wordInput:focus {
+    border-color: #FF4D8B;
+    box-shadow: 0 0 0 4px rgba(255,77,139,0.2);
+  }
+  
+  #wordInput.correct {
+    border-color: #6BCB77;
+    background: #E8F5E9;
+  }
+  
+  #wordInput.wrong {
+    border-color: #FF4D4D;
+    background: #FFEBEE;
+  }
+  
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  
+  .check-btn, .next-btn, .speak-btn {
+    font-family: inherit;
+    font-size: 1.1rem;
+    font-weight: bold;
+    padding: 12px 26px;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    color: white;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+    transition: all 0.1s;
+    letter-spacing: 1px;
+  }
+  
+  .check-btn {
+    background: linear-gradient(135deg, #6BCB77, #4CAF50);
+  }
+  
+  .next-btn {
+    background: linear-gradient(135deg, #4D9DE0, #2196F3);
+  }
+  
+  .speak-btn {
+    background: linear-gradient(135deg, #9B5DE5, #7B1FA2);
+    padding: 10px 22px;
+    font-size: 1rem;
+  }
+  
+  .check-btn:active, .next-btn:active, .speak-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 rgba(0,0,0,0.2);
+  }
+  
+  .result {
+    font-size: 1.6rem;
+    font-weight: bold;
+    min-height: 35px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  
+  .result.correct {
+    color: #6BCB77;
+  }
+  
+  .result.wrong {
+    color: #FF4D4D;
+  }
+  
+  .correct-word {
+    font-size: 1.9rem;
+    color: #FF4D8B;
+    font-weight: bold;
+    text-shadow: 2px 2px 0 #FFD966;
+    animation: wordPop 0.5s;
+  }
+  
+  @keyframes wordPop {
+    0% { transform: scale(0); }
+    60% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+  }
+  
+  .check-mark {
+    color: #FF3366;
+    font-size: 2.4rem;
+    animation: checkBounce 0.6s;
+  }
+  
+  @keyframes checkBounce {
+    0% { transform: scale(0) rotate(-180deg); }
+    60% { transform: scale(1.3) rotate(10deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  
+  .progress {
+    font-size: 1.1rem;
+    color: #FF4D8B;
+    font-weight: bold;
+    background: white;
+    padding: 6px 18px;
+    border-radius: 20px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+  }
+  
+  @media (max-width: 600px) {
+    body { padding: 10px; }
+    
+    .game-container { gap: 12px; }
+    
+    h1 { font-size: 1.7rem; letter-spacing: 1px; }
+    
+    .wheel-wrapper {
+      width: 360px;
+      height: 360px;
+    }
+    
+    .wheel-outer {
+      width: 340px;
+      height: 340px;
+    }
+    
+    .pointer { font-size: 2.6rem; top: -8px; }
+    
+    .wheel-center {
+      width: 65px;
+      height: 65px;
+      font-size: 1.4rem;
+    }
+    
+    #spinBtn {
+      font-size: 1.5rem;
+      padding: 14px 50px;
+    }
+    
+    .card {
+      padding: 16px;
+      border-radius: 22px;
+      gap: 10px;
+    }
+    
+    .card-image {
+      width: 200px;
+      height: 200px;
+    }
+    
+    .letter-hint { font-size: 1.6rem; padding: 4px 16px; }
+    
+    #wordInput { font-size: 1.2rem; padding: 10px 16px; max-width: 280px; }
+    
+    .check-btn, .next-btn, .speak-btn {
+      font-size: 1rem;
+      padding: 10px 20px;
+    }
+    
+    .correct-word { font-size: 1.6rem; }
+    .check-mark { font-size: 2rem; }
+    .result { font-size: 1.4rem; min-height: 30px; }
+  }
+  
+  @media (max-width: 480px) {
+    .wheel-wrapper { width: 320px; height: 320px; }
+    .wheel-outer { width: 300px; height: 300px; }
+    .wheel-center { width: 58px; height: 58px; font-size: 1.2rem; }
+    .pointer { font-size: 2.3rem; }
+    h1 { font-size: 1.4rem; }
+    #spinBtn { font-size: 1.3rem; padding: 12px 45px; }
+    .card-image { width: 180px; height: 180px; }
+    .letter-hint { font-size: 1.4rem; }
+    #wordInput { font-size: 1.1rem; max-width: 260px; }
+    .check-btn, .next-btn, .speak-btn { font-size: 0.95rem; padding: 9px 18px; }
+    .correct-word { font-size: 1.4rem; }
+    .result { font-size: 1.2rem; }
+  }
+  
+  @media (max-width: 400px) {
+    .wheel-wrapper { width: 280px; height: 280px; }
+    .wheel-outer { width: 260px; height: 260px; }
+    .wheel-center { width: 50px; height: 50px; font-size: 1rem; }
+    .pointer { font-size: 2rem; top: -6px; }
+    h1 { font-size: 1.2rem; }
+    #spinBtn { font-size: 1.2rem; padding: 11px 40px; }
+    .card { padding: 14px; }
+    .card-image { width: 160px; height: 160px; }
+    .letter-hint { font-size: 1.3rem; }
+    #wordInput { font-size: 1rem; max-width: 240px; }
+    .check-btn, .next-btn, .speak-btn { font-size: 0.9rem; padding: 8px 16px; }
+    .correct-word { font-size: 1.3rem; }
+    .result { font-size: 1.1rem; }
+  }
+  
+  @media (max-height: 700px) and (max-width: 600px) {
+    .game-container { gap: 10px; }
+    h1 { font-size: 1.3rem; }
+    .wheel-wrapper { width: 280px; height: 280px; }
+    .wheel-outer { width: 260px; height: 260px; }
+    .wheel-center { width: 50px; height: 50px; font-size: 1rem; }
+    #spinBtn { font-size: 1.2rem; padding: 11px 40px; }
+    .card { padding: 14px; gap: 8px; }
+    .card-image { width: 160px; height: 160px; }
+    .letter-hint { font-size: 1.3rem; padding: 3px 14px; }
+    #wordInput { font-size: 1rem; padding: 9px 14px; max-width: 240px; }
+    .check-btn, .next-btn, .speak-btn { font-size: 0.9rem; padding: 8px 16px; }
+    .result { font-size: 1.1rem; min-height: 28px; }
+    .correct-word { font-size: 1.3rem; }
+    .check-mark { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="game-container">
+  <h1>🎡 Letters R-Z Wheel 🎡</h1>
+  
+  <div class="progress" id="progress">0 / 9 done</div>
+  
+  <div class="wheel-wrapper">
+    <div class="pointer">▼</div>
+    <div class="wheel-outer">
+      <canvas id="wheelCanvas" width="460" height="460"></canvas>
+      <div class="wheel-center">R-Z</div>
+    </div>
+  </div>
+  
+  <button id="spinBtn">🎯 SPIN!</button>
+</div>
+
+<div class="card-overlay" id="cardOverlay">
+  <div class="card">
+    <img class="card-image" id="cardImage" src="" alt="">
+    <div class="letter-hint" id="letterHint">Letter: ?</div>
+    <input type="text" id="wordInput" placeholder="Type the word..." autocomplete="off" autocapitalize="off">
+    <div class="btn-row">
+      <button class="speak-btn" id="speakBtn">🔊 Listen</button>
+      <button class="check-btn" id="checkBtn">✓ Check</button>
+    </div>
+    <div class="result" id="result"></div>
+    <button class="next-btn" id="nextBtn">➡️ NEXT</button>
+  </div>
+</div>
+
+<script>
+(function() {
+  // === DATA ===
+  const sectorColors = [
+    '#FF4D4D', '#FFD966', '#6BCB77', '#4D9DE0', 
+    '#E86A92', '#FF924C', '#9B5DE5', '#00BBF9', '#FEE440'
+  ];
+  
+  const imageData = [
+    { word: 'rabbit',   letter: 'R', img: 'https://image.qwenlm.ai/public_source/6d9e052d-26eb-413e-ab91-258d1932426c/1592a53c2-5539-4601-a36e-66bd624831f6.png' },
+    { word: 'snake',    letter: 'S', img: 'https://image.qwenlm.ai/public_source/6d9e052d-26eb-413e-ab91-258d1932426c/1cb1a3dbe-2ed1-4d52-a03a-69e15bc8eec8.png' },
+    { word: 'tree',     letter: 'T', img: 'https://image.qwenlm.ai/public_source/6d9e052d-26eb-413e-ab91-258d1932426c/1d98f72ba-c3a7-42ac-86d0-1cadccb1dab9.png' },
+    { word: 'umbrella', letter: 'U', img: 'https://image.qwenlm.ai/public_source/6d9e052d-26eb-413e-ab91-258d1932426c/114f97837-4ca5-41f4-bf42-4b4f79363db4.png' },
+    { word: 'vest',     letter: 'V', img: 'https://image.qwenlm.ai/public_source/6d9e052d-26eb-413e-ab91-258d1932426c/1df7e3e74-77a3-48cb-96c2-4174d46d080b.png' },
+    { word: 'window',   letter: 'W', img: 'https://image.qwenlm.ai/public_source/6d9e052d-26eb-413e-ab91-258d1932426c/1c62f5113-787c-4f13-b535-eb8b83065040.png' },
+    { word: 'box',      letter: 'X', img: 'https://image.qwenlm.ai/public_source/6d9e052d-26eb-413e-ab91-258d1932426c/1608a8c20-95c9-4350-862c-4cd13afac18a.png' },
+    { word: 'yacht',    letter: 'Y', img: 'https://image.qwenlm.ai/public_source/6d9e052d-26eb-413e-ab91-258d1932426c/171e62866-f577-475f-b110-adce8fbef535.png' },
+    { word: 'zip',      letter: 'Z', img: 'https://image.qwenlm.ai/public_source/6d9e052d-26eb-413e-ab91-258d1932426c/14bfb05ff-6c81-497d-9572-26fe71b58cfb.png' }
+  ];
+  
+  const NUM_SECTORS = 9;
+  const SECTOR_ANGLE = (Math.PI * 2) / NUM_SECTORS;
+  
+  // Track used sectors
+  const usedSectors = new Array(NUM_SECTORS).fill(false);
+  
+  // === AUDIO ===
+  let audioCtx = null;
+  let spinOscillator = null;
+  let spinGain = null;
+  
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+  
+  function startSpinSound(duration) {
+    if (!audioCtx) return;
+    try {
+      spinOscillator = audioCtx.createOscillator();
+      spinGain = audioCtx.createGain();
+      spinOscillator.type = 'sine';
+      spinOscillator.connect(spinGain);
+      spinGain.connect(audioCtx.destination);
+      spinOscillator.frequency.setValueAtTime(160, audioCtx.currentTime);
+      spinOscillator.frequency.linearRampToValueAtTime(400, audioCtx.currentTime + duration);
+      spinGain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      spinGain.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      spinOscillator.start();
+      spinOscillator.stop(audioCtx.currentTime + duration + 0.1);
+    } catch(e) { console.log('Audio error:', e); }
+  }
+  
+  function stopSpinSound() {
+    if (spinOscillator) {
+      try { spinOscillator.stop(); } catch(e) {}
+      spinOscillator = null;
+    }
+  }
+  
+  function playStopBeeps() {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    
+    const osc1 = audioCtx.createOscillator();
+    const gain1 = audioCtx.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.value = 880;
+    osc1.connect(gain1);
+    gain1.connect(audioCtx.destination);
+    gain1.gain.setValueAtTime(0.25, now);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    osc1.start(now);
+    osc1.stop(now + 0.2);
+    
+    const osc2 = audioCtx.createOscillator();
+    const gain2 = audioCtx.createGain();
+    osc2.type = 'sine';
+    osc2.frequency.value = 1250;
+    osc2.connect(gain2);
+    gain2.connect(audioCtx.destination);
+    gain2.gain.setValueAtTime(0.25, now + 0.2);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+    osc2.start(now + 0.2);
+    osc2.stop(now + 0.4);
+  }
+  
+  function speakWord(word) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(word);
+    utter.lang = 'en-US';
+    utter.rate = 0.85;
+    utter.pitch = 1.1;
+    window.speechSynthesis.speak(utter);
+  }
+  
+  // === WHEEL DRAWING ===
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  const CX = W / 2;
+  const CY = H / 2;
+  const R = W / 2 - 5;
+  
+  const loadedImages = new Array(NUM_SECTORS).fill(null);
+  let imagesLoaded = 0;
+  let wheelReady = false;
+  
+  function drawWheel(rotation) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(CX, CY);
+    ctx.rotate(rotation);
+    ctx.translate(-CX, -CY);
+    
+    for (let i = 0; i < NUM_SECTORS; i++) {
+      const startAngle = -Math.PI / 2 + i * SECTOR_ANGLE;
+      const endAngle = startAngle + SECTOR_ANGLE;
+      const midAngle = startAngle + SECTOR_ANGLE / 2;
+      
+      // Draw sector
+      ctx.beginPath();
+      ctx.moveTo(CX, CY);
+      ctx.arc(CX, CY, R, startAngle, endAngle);
+      ctx.closePath();
+      ctx.fillStyle = sectorColors[i];
+      ctx.fill();
+      
+      // If used, dim it
+      if (usedSectors[i]) {
+        ctx.fillStyle = 'rgba(80, 80, 80, 0.55)';
+        ctx.fill();
+      }
+      
+      // Sector border
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      
+      // Draw image in sector
+      const imgR = R * 0.55;
+      const imgX = CX + Math.cos(midAngle) * imgR;
+      const imgY = CY + Math.sin(midAngle) * imgR;
+      const imgSize = R * 0.44;
+      
+      if (loadedImages[i]) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(imgX, imgY, R * 0.22, 0, Math.PI * 2);
+        ctx.clip();
+        
+        const img = loadedImages[i];
+        ctx.drawImage(img, imgX - imgSize/2, imgY - imgSize/2, imgSize, imgSize);
+        ctx.restore();
+        
+        // White border
+        ctx.beginPath();
+        ctx.arc(imgX, imgY, R * 0.22, 0, Math.PI * 2);
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      }
+      
+      // If used, draw a check mark over the image
+      if (usedSectors[i]) {
+        ctx.save();
+        ctx.fillStyle = 'white';
+        ctx.strokeStyle = '#6BCB77';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(imgX, imgY, R * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        
+        ctx.strokeStyle = '#6BCB77';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const cx = imgX;
+        const cy = imgY;
+        const sz = R * 0.15;
+        ctx.beginPath();
+        ctx.moveTo(cx - sz * 0.5, cy);
+        ctx.lineTo(cx - sz * 0.1, cy + sz * 0.4);
+        ctx.lineTo(cx + sz * 0.5, cy - sz * 0.4);
+        ctx.stroke();
+        ctx.restore();
+      }
+      
+      // Draw letter at outer edge
+      const letterR = R * 0.88;
+      const letterX = CX + Math.cos(midAngle) * letterR;
+      const letterY = CY + Math.sin(midAngle) * letterR;
+      
+      ctx.save();
+      ctx.translate(letterX, letterY);
+      ctx.rotate(midAngle + Math.PI / 2);
+      ctx.fillStyle = usedSectors[i] ? 'rgba(255,255,255,0.4)' : 'white';
+      ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+      ctx.lineWidth = 4;
+      ctx.font = 'bold 26px "Comic Sans MS", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeText(imageData[i].letter, 0, 0);
+      ctx.fillText(imageData[i].letter, 0, 0);
+      ctx.restore();
+    }
+    
+    ctx.restore();
+  }
+  
+  function onImageLoad(idx) {
+    imagesLoaded++;
+    if (imagesLoaded === NUM_SECTORS) {
+      wheelReady = true;
+      drawWheel(0);
+    } else {
+      drawWheel(0);
+    }
+  }
+  
+  imageData.forEach((data, idx) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      loadedImages[idx] = img;
+      onImageLoad(idx);
+    };
+    img.onerror = () => {
+      const fallback = document.createElement('canvas');
+      fallback.width = 100;
+      fallback.height = 100;
+      const fctx = fallback.getContext('2d');
+      fctx.fillStyle = sectorColors[idx];
+      fctx.beginPath();
+      fctx.arc(50, 50, 50, 0, Math.PI * 2);
+      fctx.fill();
+      fctx.fillStyle = 'white';
+      fctx.font = 'bold 40px sans-serif';
+      fctx.textAlign = 'center';
+      fctx.textBaseline = 'middle';
+      fctx.fillText(data.letter, 50, 50);
+      loadedImages[idx] = fallback;
+      onImageLoad(idx);
+    };
+    img.src = data.img;
+  });
+  
+  // === SPIN LOGIC ===
+  let currentRotation = 0;
+  let isSpinning = false;
+  let currentSector = null;
+  
+  const spinBtn = document.getElementById('spinBtn');
+  const cardOverlay = document.getElementById('cardOverlay');
+  const cardImage = document.getElementById('cardImage');
+  const letterHint = document.getElementById('letterHint');
+  const wordInput = document.getElementById('wordInput');
+  const checkBtn = document.getElementById('checkBtn');
+  const speakBtn = document.getElementById('speakBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const resultDiv = document.getElementById('result');
+  const progressEl = document.getElementById('progress');
+  
+  function updateProgress() {
+    const done = usedSectors.filter(Boolean).length;
+    progressEl.textContent = done + ' / ' + NUM_SECTORS + ' done';
+  }
+  
+  function easeOutCubic(t) {
+    return 1 - Math.pow(1 - t, 3);
+  }
+  
+  function getAvailableSectors() {
+    const available = [];
+    for (let i = 0; i < NUM_SECTORS; i++) {
+      if (!usedSectors[i]) available.push(i);
+    }
+    return available;
+  }
+  
+  function spin() {
+    if (isSpinning || !wheelReady) return;
+    
+    const available = getAvailableSectors();
+    if (available.length === 0) {
+      // All done - reset
+      for (let i = 0; i < NUM_SECTORS; i++) usedSectors[i] = false;
+      updateProgress();
+      drawWheel(currentRotation);
+      setTimeout(() => {
+        spin();
+      }, 300);
+      return;
+    }
+    
+    // Pick random available sector
+    const targetIdx = available[Math.floor(Math.random() * available.length)];
+    
+    isSpinning = true;
+    spinBtn.disabled = true;
+    cardOverlay.classList.remove('active');
+    resultDiv.innerHTML = '';
+    wordInput.value = '';
+    wordInput.className = '';
+    
+    initAudio();
+    
+    // Calculate target rotation
+    const fullRotations = 4 + Math.floor(Math.random() * 4); // 4-7
+    const sectorTargetAngle = -(targetIdx * SECTOR_ANGLE) - SECTOR_ANGLE / 2;
+    
+    const currentNorm = currentRotation % (Math.PI * 2);
+    const targetNorm = sectorTargetAngle % (Math.PI * 2);
+    
+    let delta = targetNorm - currentNorm;
+    while (delta < 0) delta += Math.PI * 2;
+    
+    const totalRotation = currentRotation + delta + fullRotations * Math.PI * 2;
+    const startRotation = currentRotation;
+    const duration = 4000 + Math.random() * 1000;
+    const startTime = performance.now();
+    
+    startSpinSound(duration / 1000);
+    
+    function animate(now) {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easedProgress = easeOutCubic(progress);
+      
+      currentRotation = startRotation + (totalRotation - startRotation) * easedProgress;
+      drawWheel(currentRotation);
+      
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        stopSpinSound();
+        playStopBeeps();
+        isSpinning = false;
+        spinBtn.disabled = false;
+        
+        // Mark sector as used
+        usedSectors[targetIdx] = true;
+        currentSector = targetIdx;
+        updateProgress();
+        drawWheel(currentRotation);
+        
+        showCard(targetIdx);
+      }
+    }
+    
+    requestAnimationFrame(animate);
+  }
+  
+  function showCard(sectorIdx) {
+    const data = imageData[sectorIdx];
+    cardImage.src = data.img;
+    letterHint.textContent = 'Letter: ' + data.letter;
+    cardOverlay.classList.add('active');
+    wordInput.focus();
+  }
+  
+  function checkAnswer() {
+    if (currentSector === null) return;
+    const data = imageData[currentSector];
+    const userAnswer = wordInput.value.trim().toLowerCase();
+    
+    if (!userAnswer) {
+      resultDiv.innerHTML = '<span style="color:#FF924C">Type a word first!</span>';
+      return;
+    }
+    
+    if (userAnswer === data.word.toLowerCase()) {
+      wordInput.className = 'correct';
+      resultDiv.className = 'result correct';
+      resultDiv.innerHTML = '<span class="check-mark">✅</span><span class="correct-word">' + data.word + '</span>';
+      checkBtn.disabled = true;
+    } else {
+      wordInput.className = 'wrong';
+      resultDiv.className = 'result wrong';
+      resultDiv.innerHTML = '❌ Correct: <span class="correct-word">' + data.word + '</span>';
+      checkBtn.disabled = true;
+    }
+  }
+  
+  function nextRound() {
+    cardOverlay.classList.remove('active');
+    wordInput.value = '';
+    wordInput.className = '';
+    resultDiv.innerHTML = '';
+    resultDiv.className = 'result';
+    checkBtn.disabled = false;
+    currentSector = null;
+  }
+  
+  spinBtn.addEventListener('click', spin);
+  checkBtn.addEventListener('click', checkAnswer);
+  nextBtn.addEventListener('click', nextRound);
+  speakBtn.addEventListener('click', () => {
+    if (currentSector !== null) speakWord(imageData[currentSector].word);
+  });
+  
+  wordInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!checkBtn.disabled) checkAnswer();
+    }
+  });
+  
+  updateProgress();
+  drawWheel(0);
+})();
+</script>
+
+</body>
+</html>
